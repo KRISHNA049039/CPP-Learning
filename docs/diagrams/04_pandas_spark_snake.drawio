@@ -1,0 +1,113 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.0">
+  <diagram id="pandas-spark-snake" name="Mini-Pandas, Mini-Spark &amp; Snake">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="920" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="Mini-Pandas Columnar Layout, Mini-Spark TCP MapReduce &amp; Snake Game Loop" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=20;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="190" y="20" width="1020" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- TOP: Mini-Pandas Columnar Layout -->
+        <mxCell id="grp_pd" value="1. Mini-Pandas Columnar Memory Layout (04_mini_pandas — libminipandas.a)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=13;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="1320" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="pd_c1" value="&lt;b&gt;Column: dept (String)&lt;/b&gt;&lt;br&gt;vector&amp;lt;string&amp;gt;: [&amp;quot;Eng&amp;quot;, &amp;quot;Sales&amp;quot;, &amp;quot;Sales&amp;quot;, ...]&lt;br&gt;valid bitmap:  [ 1,      1,       1,    ...]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;fontSize=11.5;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="70" y="122" width="320" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="pd_c2" value="&lt;b&gt;Column: salary (Int64)&lt;/b&gt;&lt;br&gt;vector&amp;lt;int64_t&amp;gt;: [145000, 95000, 88000, ...]&lt;br&gt;valid bitmap:    [   1,     1,     1,   ...]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bbf7d0;strokeColor=#15803d;fontSize=11.5;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="420" y="122" width="335" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="pd_c3" value="&lt;b&gt;Column: bonus_pct (Double)&lt;/b&gt;&lt;br&gt;vector&amp;lt;double&amp;gt;: [12.5, 20.0, &lt;b&gt;0.0&lt;/b&gt;, ...]&lt;br&gt;valid bitmap:   [  1,    1,   &lt;b&gt;0 (NaN!)&lt;/b&gt;, ...]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontSize=11.5;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="785" y="122" width="315" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="pd_ops" value="&lt;b&gt;Pipeline API&lt;/b&gt;&lt;br&gt;from_csv_string() → describe()&lt;br&gt;→ with_computed_double()&lt;br&gt;→ filter() → select() → sort_by()&lt;br&gt;→ group_by_agg(Mean)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#86efac;strokeColor=#166534;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1125" y="114" width="215" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="pd_note" value="&lt;i&gt;Why columnar beats row-by-row:&lt;/i&gt; Computing mean(salary) scans ONE contiguous vector&amp;lt;int64_t&amp;gt; in L1 cache without touching dept or bonus_pct bytes — exact same principle used by Apache Arrow, Polars, and DuckDB!" style="text;html=1;fontSize=11.5;fontColor=#14532d;" vertex="1" parent="1">
+          <mxGeometry x="70" y="218" width="1250" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- MIDDLE: Mini-Spark Distributed Architecture -->
+        <mxCell id="grp_sp" value="2. Mini-Spark Distributed RDD Engine Over TCP Sockets (05_mini_spark)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=13;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="300" width="1320" height="335" as="geometry" />
+        </mxCell>
+        <mxCell id="sp_drv" value="&lt;b&gt;DRIVER&lt;/b&gt;&lt;br&gt;1. Lazy RDD lineage&lt;br&gt;2. Split into N partitions&lt;br&gt;3. Length-prefixed TCP RPC&lt;br&gt;(4-byte uint32 len + body)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bfdbfe;strokeColor=#1d4ed8;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="65" y="385" width="215" height="125" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp_m1" value="&lt;b&gt;Worker 1 (:9101)&lt;/b&gt;&lt;br&gt;STAGE 1: MAP&lt;br&gt;tokenize + lowercase&lt;br&gt;map-side combiner:&lt;br&gt;{(word, local_count)}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="345" y="345" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="sp_m2" value="&lt;b&gt;Worker 2 (:9102)&lt;/b&gt;&lt;br&gt;STAGE 1: MAP&lt;br&gt;tokenize + lowercase&lt;br&gt;map-side combiner:&lt;br&gt;{(word, local_count)}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="345" y="485" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp_shuf" value="&lt;b&gt;STAGE 2: SHUFFLE&lt;/b&gt;&lt;br&gt;bucket = hash(key) % N&lt;br&gt;&lt;br&gt;Guarantees ALL counts&lt;br&gt;for the same word land&lt;br&gt;on the SAME reducer!" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fde68a;strokeColor=#b45309;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="615" y="370" width="225" height="185" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp_r1" value="&lt;b&gt;Worker 1 (:9101)&lt;/b&gt;&lt;br&gt;STAGE 3: REDUCE&lt;br&gt;sum counts for&lt;br&gt;hash % 2 == 0" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bbf7d0;strokeColor=#15803d;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="905" y="345" width="190" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="sp_r2" value="&lt;b&gt;Worker 2 (:9102)&lt;/b&gt;&lt;br&gt;STAGE 3: REDUCE&lt;br&gt;sum counts for&lt;br&gt;hash % 2 == 1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bbf7d0;strokeColor=#15803d;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="905" y="485" width="190" height="98" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sp_out" value="&lt;b&gt;COLLECT&lt;/b&gt;&lt;br&gt;Merge + Sort&lt;br&gt;Top-10 Words&lt;br&gt;(&amp;quot;and&amp;quot; → 7)&lt;br&gt;Send SHUTDOWN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#86efac;strokeColor=#166534;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="1155" y="395" width="180" height="115" as="geometry" />
+        </mxCell>
+
+        <mxCell id="se1" value="part 0" style="strokeWidth=2;strokeColor=#1d4ed8;endArrow=block;" edge="1" parent="1" source="sp_drv" target="sp_m1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se2" value="part 1" style="strokeWidth=2;strokeColor=#1d4ed8;endArrow=block;" edge="1" parent="1" source="sp_drv" target="sp_m2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se3" style="strokeWidth=2;strokeColor=#b45309;endArrow=block;" edge="1" parent="1" source="sp_m1" target="sp_shuf"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se4" style="strokeWidth=2;strokeColor=#b45309;endArrow=block;" edge="1" parent="1" source="sp_m2" target="sp_shuf"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se5" value="h%2==0" style="strokeWidth=2;strokeColor=#15803d;endArrow=block;" edge="1" parent="1" source="sp_shuf" target="sp_r1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se6" value="h%2==1" style="strokeWidth=2;strokeColor=#15803d;endArrow=block;" edge="1" parent="1" source="sp_shuf" target="sp_r2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se7" style="strokeWidth=2;strokeColor=#166534;endArrow=block;" edge="1" parent="1" source="sp_r1" target="sp_out"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se8" style="strokeWidth=2;strokeColor=#166534;endArrow=block;" edge="1" parent="1" source="sp_r2" target="sp_out"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- BOTTOM: Snake Game Loop -->
+        <mxCell id="grp_sn" value="3. Terminal Snake Fixed-Timestep Game Loop (06_snake_game — RAII ConsoleGuard)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#faf5ff;strokeColor=#7c3aed;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=13;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="665" width="1320" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="sn0" value="&lt;b&gt;ConsoleGuard (RAII)&lt;/b&gt;&lt;br&gt;ctor: hides blinking cursor&lt;br&gt;dtor: restores cursor on exit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#6d28d9;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="70" y="725" width="215" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="sn1" value="&lt;b&gt;1. Input (60 Hz)&lt;/b&gt;&lt;br&gt;_kbhit() / _getch()&lt;br&gt;WASD / Arrow Keys&lt;br&gt;(blocks 180° reversal)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ddd6fe;strokeColor=#6d28d9;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="345" y="725" width="205" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="sn2" value="&lt;b&gt;2. Update (Fixed dt)&lt;/b&gt;&lt;br&gt;accumulator += frame_dt&lt;br&gt;while (acc &amp;gt;= tick_sec)&lt;br&gt;tick(): wall/self/food" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#c4b5fd;strokeColor=#5b21b6;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="615" y="725" width="215" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="sn3" value="&lt;b&gt;3. Render (Flicker-Free)&lt;/b&gt;&lt;br&gt;SetConsoleCursorPosition(0,0)&lt;br&gt;Single string frame write&lt;br&gt;sleep(16 ms)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ddd6fe;strokeColor=#6d28d9;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="895" y="725" width="230" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="sn4" value="&lt;b&gt;High Score&lt;/b&gt;&lt;br&gt;Saved to&lt;br&gt;snake_highscore.txt" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#f5f3ff;strokeColor=#6d28d9;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="725" width="150" height="85" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sne1" style="strokeWidth=2;strokeColor=#6d28d9;endArrow=block;" edge="1" parent="1" source="sn0" target="sn1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="sne2" style="strokeWidth=2;strokeColor=#6d28d9;endArrow=block;" edge="1" parent="1" source="sn1" target="sn2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="sne3" style="strokeWidth=2;strokeColor=#6d28d9;endArrow=block;" edge="1" parent="1" source="sn2" target="sn3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="sne4" style="strokeWidth=2;dashed=1;strokeColor=#6d28d9;endArrow=block;" edge="1" parent="1" source="sn3" target="sn1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="845" />
+              <mxPoint x="447" y="845" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sne5" style="strokeWidth=1.5;dashed=1;strokeColor=#6d28d9;endArrow=block;" edge="1" parent="1" source="sn2" target="sn4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="722" y="700" />
+              <mxPoint x="1255" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

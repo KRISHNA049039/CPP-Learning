@@ -1,0 +1,91 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.0">
+  <diagram id="cpu-cache-http-sse" name="CPU Cache, False Sharing &amp; HTTP/SSE">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="CPU Cache Lines, False Sharing &amp; HTTP/1.1 + SSE Streaming Architecture" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=20;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="210" y="20" width="980" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- TOP: Cache Locality -->
+        <mxCell id="grp_cache" value="1. CPU Cache Locality (02_cpu_profiling — 37.66× speedup!)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=13;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="640" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="cl_row" value="&lt;b&gt;Row-Major (1.11 ms)&lt;/b&gt; — Sequential reads hit same 64B cache line!" style="text;html=1;fontSize=11.5;fontColor=#14532d;" vertex="1" parent="1">
+          <mxGeometry x="65" y="118" width="520" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r0" value="[0][0] [0][1] [0][2] ... [0][15]   (16 ints = 64B L1 cache line → 1 miss, 15 hits!)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#86efac;strokeColor=#15803d;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="65" y="146" width="585" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="cl_col" value="&lt;b&gt;Col-Major (41.76 ms)&lt;/b&gt; — Stride = 2048×4B = 8 KB jump → miss EVERY read!" style="text;html=1;fontSize=11.5;fontColor=#b91c1c;" vertex="1" parent="1">
+          <mxGeometry x="65" y="206" width="560" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="co0" value="[0][0] MISS" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fca5a5;strokeColor=#b91c1c;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="65" y="236" width="120" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="co1" value="skip 8 KB" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#94a3b8;dashed=1;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="185" y="236" width="90" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="co2" value="[1][0] MISS" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fca5a5;strokeColor=#b91c1c;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="275" y="236" width="120" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="co3" value="skip 8 KB" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#94a3b8;dashed=1;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="395" y="236" width="90" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="co4" value="[2][0] MISS" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fca5a5;strokeColor=#b91c1c;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="485" y="236" width="120" height="44" as="geometry" />
+        </mxCell>
+
+        <!-- TOP-RIGHT: False Sharing -->
+        <mxCell id="grp_fs" value="2. False Sharing Across CPU Cores (2.97× speedup with alignas(64)!)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=13;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="710" y="80" width="650" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="fs_bad" value="&lt;b&gt;PackedCounters (16B) — 133.21 ms&lt;/b&gt;&lt;br&gt;Core 1 writes &lt;b&gt;a&lt;/b&gt; | Core 2 writes &lt;b&gt;b&lt;/b&gt;&lt;br&gt;BOTH share 1 cache line → constant invalidation ping-pong!" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="740" y="122" width="590" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="fs_good" value="&lt;b&gt;AlignedCounters (128B) — 44.89 ms&lt;/b&gt;&lt;br&gt;&lt;code&gt;alignas(64) atomic a&lt;/code&gt; (Core 1 L1)  ║  &lt;code&gt;alignas(64) atomic b&lt;/code&gt; (Core 2 L1)&lt;br&gt;Separate 64-byte cache lines → ZERO cross-core bouncing!" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="740" y="210" width="590" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- BOTTOM: HTTP/1.1 + SSE Sequence Diagram -->
+        <mxCell id="grp_sse" value="3. HTTP/1.1 &amp; Server-Sent Events (SSE) Protocol Flow (03_networking_http_sse)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=13;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="355" width="1320" height="465" as="geometry" />
+        </mxCell>
+
+        <!-- Lifelines -->
+        <mxCell id="lf_b" value="&lt;b&gt;Browser&lt;/b&gt;&lt;br&gt;EventSource('/events')" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="120" y="400" width="190" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="lf_s" value="&lt;b&gt;C++ Server (Winsock2)&lt;/b&gt;&lt;br&gt;127.0.0.1:8080" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bfdbfe;strokeColor=#1d4ed8;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="580" y="400" width="220" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="lf_os" value="&lt;b&gt;Windows Kernel&lt;/b&gt;&lt;br&gt;GetSystemTimes / psapi" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#475569;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="400" width="210" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ll1" style="endArrow=none;dashed=1;strokeColor=#64748b;strokeWidth=1.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="215" y="452" as="sourcePoint" /><mxPoint x="215" y="790" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="ll2" style="endArrow=none;dashed=1;strokeColor=#64748b;strokeWidth=1.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="690" y="452" as="sourcePoint" /><mxPoint x="690" y="790" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="ll3" style="endArrow=none;dashed=1;strokeColor=#64748b;strokeWidth=1.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1165" y="452" as="sourcePoint" /><mxPoint x="1165" y="790" as="targetPoint" /></mxGeometry></mxCell>
+
+        <!-- Messages -->
+        <mxCell id="msg1" value="1. GET / HTTP/1.1" style="strokeWidth=2;strokeColor=#1d4ed8;endArrow=block;fontSize=11.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="215" y="485" as="sourcePoint" /><mxPoint x="690" y="485" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="msg2" value="2. 200 OK (text/html — embedded dashboard + JS, Connection: close)" style="strokeWidth=2;strokeColor=#0f766e;dashed=1;endArrow=block;fontSize=11.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="690" y="520" as="sourcePoint" /><mxPoint x="215" y="520" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="msg3" value="3. GET /events HTTP/1.1  (opens persistent SSE TCP stream)" style="strokeWidth=2;strokeColor=#1d4ed8;endArrow=block;fontSize=11.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="215" y="560" as="sourcePoint" /><mxPoint x="690" y="560" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="msg4" value="4. 200 OK | Content-Type: text/event-stream | Connection: keep-alive" style="strokeWidth=2;strokeColor=#15803d;dashed=1;endArrow=block;fontSize=11.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="690" y="595" as="sourcePoint" /><mxPoint x="215" y="595" as="targetPoint" /></mxGeometry></mxCell>
+
+        <mxCell id="loopbox" value="loop [every 1 second while client connected]" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fillColor=none;strokeColor=#0284c7;strokeWidth=2;dashed=1;fontStyle=1;fontSize=11;fontColor=#0369a1;" vertex="1" parent="1">
+          <mxGeometry x="150" y="618" width="1080" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="msg5" value="5. Sample CPU% &amp; WorkingSet RAM" style="strokeWidth=2;strokeColor=#475569;endArrow=block;fontSize=11.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="690" y="656" as="sourcePoint" /><mxPoint x="1165" y="656" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="msg6" value="6. FILETIME deltas + bytes" style="strokeWidth=2;strokeColor=#475569;dashed=1;endArrow=block;fontSize=11.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1165" y="684" as="sourcePoint" /><mxPoint x="690" y="684" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="msg7" value="7. id: N\nevent: metrics\ndata: {&amp;quot;cpu&amp;quot;:12.4,&amp;quot;ram_mb&amp;quot;:5.9,...}\n\n" style="strokeWidth=2.5;strokeColor=#15803d;endArrow=block;fontSize=11.5;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="690" y="716" as="sourcePoint" /><mxPoint x="215" y="716" as="targetPoint" /></mxGeometry></mxCell>
+
+        <mxCell id="msg8" value="8. send() returns &amp;lt;= 0 on client disconnect → g_sse_clients--, TcpSocket RAII calls closesocket()!" style="text;html=1;fontSize=11.5;fontStyle=2;fontColor=#1e3a8a;align=center;" vertex="1" parent="1">
+          <mxGeometry x="250" y="756" width="880" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
